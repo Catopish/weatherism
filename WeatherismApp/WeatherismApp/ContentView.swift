@@ -7,104 +7,145 @@
 
 import SwiftUI
 
-// MARK: - Content View
 struct ContentView: View {
     @StateObject private var viewModel = WeatherViewModel()
-    @State private var cityName = "London"
+    @State private var searchText = "Jakarta"
+    @State private var showingHourlyForecast = false
     
     var body: some View {
-        NavigationView {
-            ZStack {
-                // Dynamic background gradient based on weather condition
-                backgroundGradient
-                    .ignoresSafeArea()
-                    .animation(.easeInOut(duration: 1.0), value: viewModel.currentWeatherCondition)
-                
-                VStack(spacing: 20) {
-                    // Search bar
-                    HStack {
-                        TextField("Enter city name", text: $cityName)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .onSubmit {
-                                viewModel.searchWeather(for: cityName)
-                            }
-                            .submitLabel(.search)
-                        
-                        Button("Search") {
-                            viewModel.searchWeather(for: cityName)
+        ZStack {
+            // Background gradient
+            viewModel.currentWeatherCondition.backgroundGradient
+                .ignoresSafeArea()
+            
+            VStack(spacing: 20) {
+                // Search bar
+                HStack {
+                    TextField("Search for a city...", text: $searchText)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .onSubmit {
+                            viewModel.searchWeather(for: searchText)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(viewModel.isLoading || cityName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                    .padding(.horizontal)
                     
-                    if viewModel.isLoading {
-                        ProgressView("Loading weather...")
+                    Button(action: {
+                        viewModel.searchWeather(for: searchText)
+                    }) {
+                        Image(systemName: "magnifyingglass")
                             .foregroundColor(.white)
-                    } else if viewModel.hasError, let errorMessage = viewModel.errorMessage {
-                        VStack {
-                            Image(systemName: "exclamationmark.triangle")
-                                .font(.system(size: 60))
-                                .foregroundColor(.red)
-                            Text(errorMessage)
-                                .foregroundColor(.white)
-                                .multilineTextAlignment(.center)
-                        }
+                            .padding(8)
+                            .background(Color.white.opacity(0.3))
+                            .clipShape(Circle())
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 20)
+                
+                if viewModel.isLoading {
+                    // Loading indicator
+                    ProgressView("Loading weather data...")
+                        .foregroundColor(.white)
                         .padding()
-                    } else if viewModel.hasWeatherData, let weather = viewModel.weatherData {
-                        WeatherView(weather: weather, viewModel: viewModel)
-                    } else {
+                    
+                    Spacer()
+                } else if let weather = viewModel.weatherData {
+                    // Weather content
+                    ScrollView {
                         VStack(spacing: 20) {
-                            Image(systemName: "cloud.sun")
-                                .font(.system(size: 80))
+                            WeatherView(weather: weather, viewModel: viewModel)
+                            
+                            // Hourly Forecast Button
+                            Button(action: {
+                                showingHourlyForecast.toggle()
+                            }) {
+                                HStack {
+                                    Image(systemName: "clock")
+                                    Text("View Hourly Forecast")
+                                    Image(systemName: showingHourlyForecast ? "chevron.up" : "chevron.down")
+                                }
+                                .font(.headline)
                                 .foregroundColor(.white)
-                            Text("Welcome to Weatherism")
-                                .font(.title)
+                                .padding()
+                                .frame(maxWidth: .infinity)
+                                .background(Color.white.opacity(0.2))
+                                .cornerRadius(15)
+                            }
+                            .padding(.horizontal)
+                            
+                            // Hourly Forecast View
+                            if showingHourlyForecast {
+                                HourlyForecastView(hourlyData: weather.hourly, viewModel: viewModel)
+                                    .transition(.asymmetric(
+                                        insertion: .move(edge: .top).combined(with: .opacity),
+                                        removal: .move(edge: .top).combined(with: .opacity)
+                                    ))
+                            }
+                            
+                            // Refresh button
+                            Button(action: {
+                                viewModel.refreshWeather()
+                            }) {
+                                HStack {
+                                    Image(systemName: "arrow.clockwise")
+                                    Text("Refresh")
+                                }
                                 .foregroundColor(.white)
-                            Text("Enter a city name to get started")
-                                .foregroundColor(.white.opacity(0.8))
+                                .padding()
+                                .background(Color.white.opacity(0.2))
+                                .cornerRadius(10)
+                            }
+                            
+                            Spacer(minLength: 50)
                         }
+                    }
+                } else if let error = viewModel.errorMessage {
+                    // Error message
+                    VStack(spacing: 20) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 50))
+                            .foregroundColor(.white)
+                        
+                        Text(error)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .padding()
+                        
+                        Button("Try Again") {
+                            viewModel.errorMessage = nil
+                            searchText = ""
+                        }
+                        .foregroundColor(.white)
+                        .padding()
+                        .background(Color.white.opacity(0.2))
+                        .cornerRadius(10)
                     }
                     
                     Spacer()
-                }
-                .padding()
-            }
-            .navigationTitle("Weatherism")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        viewModel.refreshWeather()
-                    }) {
-                        Image(systemName: "arrow.clockwise")
+                } else {
+                    // Welcome screen
+                    VStack(spacing: 20) {
+                        Image(systemName: "cloud.sun.fill")
+                            .font(.system(size: 80))
                             .foregroundColor(.white)
+                        
+                        Text("Welcome to Weatherism")
+                            .font(.largeTitle)
+                            .fontWeight(.bold)
+                            .foregroundColor(.white)
+                        
+                        Text("Search for a city to get started")
+                            .font(.title3)
+                            .foregroundColor(.white.opacity(0.8))
                     }
-                    .disabled(viewModel.isLoading || !viewModel.hasWeatherData)
+                    .padding()
+                    
+                    Spacer()
                 }
             }
-            .onAppear {
-                viewModel.searchWeather(for: cityName)
-            }
+        }
+        .animation(.easeInOut, value: showingHourlyForecast)
+        .onAppear {
+            // Search for a default city on launch
+            viewModel.searchWeather(for: "San Francisco")
         }
     }
-    
-    // MARK: - Computed Properties
-    private var backgroundGradient: LinearGradient {
-        if viewModel.hasWeatherData {
-            return viewModel.currentWeatherCondition.backgroundGradient
-        } else {
-            // Default gradient when no weather data
-            return LinearGradient(
-                gradient: Gradient(colors: [Color.blue.opacity(0.6), Color.purple.opacity(0.4)]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        }
-    }
-}
-
-// MARK: - Preview
-#Preview {
-    ContentView()
 }

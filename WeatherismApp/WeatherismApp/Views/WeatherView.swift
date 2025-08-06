@@ -118,11 +118,13 @@ struct WeatherDetailView: View {
         daily: DailyWeather(
             time: ["2024-01-01"],
             temperature2mMax: [25.0],
-            temperature2mMin: [18.0]
+            temperature2mMin: [18.0],
+            weatherCode: [0]
         ),
         hourly: HourlyWeather(
             time: ["2024-01-01T12:00"],
-            temperature2m: [22.5]
+            temperature2m: [22.5],
+            weatherCode: [0]
         )
     )
     
@@ -146,11 +148,13 @@ struct WeatherDetailView: View {
         daily: DailyWeather(
             time: ["2024-01-01"],
             temperature2mMax: [18.0],
-            temperature2mMin: [12.0]
+            temperature2mMin: [12.0],
+            weatherCode: [61]
         ),
         hourly: HourlyWeather(
             time: ["2024-01-01T12:00"],
-            temperature2m: [15.0]
+            temperature2m: [15.0],
+            weatherCode: [61]
         )
     )
     
@@ -174,11 +178,13 @@ struct WeatherDetailView: View {
         daily: DailyWeather(
             time: ["2024-01-01"],
             temperature2mMax: [1.0],
-            temperature2mMin: [-5.0]
+            temperature2mMin: [-5.0],
+            weatherCode: [71]
         ),
         hourly: HourlyWeather(
             time: ["2024-01-01T12:00"],
-            temperature2m: [-2.0]
+            temperature2m: [-2.0],
+            weatherCode: [71]
         )
     )
     
